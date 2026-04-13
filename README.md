@@ -21,8 +21,8 @@ Drag and drop a screenshot, let AI analyze it, review and edit the generated bug
 Fetch a Jira ticket, let AI generate structured test cases, review and edit them, then push directly into AIO Test Management.
 
 **How it works:**
-1. Enter a **Jira ticket ID** (e.g. `LOWA-1234`)
-2. Enter the **AIO Project Key** — folders load automatically
+1. Enter a **Jira ticket ID** (e.g. `PROJ-1234`)
+2. Enter the **AIO Project Key** — folders load automatically from AIO TCMS
 3. Select the **folder** where test cases should be saved
 4. Click **Generate Test Cases** — AI reads the ticket and produces structured test cases with title, preconditions, step-by-step actions, test data, expected results, priority, type, and tags
 5. Review each test case — expand, edit inline, deselect any you don't want
@@ -45,9 +45,58 @@ frontend/   →  React + TypeScript (Vite, port 3000)
 backend/    →  Express + TypeScript (port 4000)
 ```
 
-## Quick Start
+---
 
-### 1. Backend
+## Getting Started
+
+### Prerequisites
+- [Node.js](https://nodejs.org/) v18 or higher
+- A [Jira Cloud](https://www.atlassian.com/software/jira) account with API token
+- A [Groq](https://console.groq.com) account (free) for AI
+- An [AIO Test Management](https://www.aiojiraapps.com/) account (for AIO Test Creator)
+
+### 1. Clone the repo
+
+```bash
+git clone https://github.com/gminocha0315/QA-Testing-Automation-Toolkit.git
+cd QA-Testing-Automation-Toolkit
+```
+
+### 2. Set up settings
+
+```bash
+cp backend/settings.example.json backend/settings.json
+```
+
+Open `backend/settings.json` and fill in your values:
+
+```json
+{
+  "jiraBaseUrl": "https://your-domain.atlassian.net",
+  "jiraApiKey": "your-jira-api-token",
+  "jiraEmail": "you@company.com",
+  "jiraProject": "YOUR_PROJECT_KEY",
+  "jiraIssueType": "Bug",
+  "groqApiKey": "gsk_...",
+  "aioAuthKey": "your-aio-auth-key"
+}
+```
+
+**Where to get each key:**
+
+| Key | Where to get it |
+|---|---|
+| `jiraBaseUrl` | Your Atlassian domain, e.g. `https://mycompany.atlassian.net` |
+| `jiraApiKey` | [id.atlassian.com/manage-profile/security/api-tokens](https://id.atlassian.com/manage-profile/security/api-tokens) → Create API token |
+| `jiraEmail` | The email associated with your Atlassian account |
+| `jiraProject` | Your Jira project key (e.g. `PROJ`) |
+| `jiraIssueType` | Usually `Bug` |
+| `groqApiKey` | [console.groq.com](https://console.groq.com) → API Keys → Create key (free) |
+| `aioAuthKey` | AIO TCMS → Profile → API Key |
+
+> **Note:** `settings.json` is in `.gitignore` — your keys will never be committed.
+
+### 3. Install and run the backend
 
 ```bash
 cd backend
@@ -55,9 +104,9 @@ npm install
 npm run dev
 ```
 
-The backend starts on **http://localhost:4000**.
+Backend starts on **http://localhost:4000**
 
-### 2. Frontend
+### 4. Install and run the frontend
 
 ```bash
 cd frontend
@@ -65,25 +114,14 @@ npm install
 npm run dev
 ```
 
-The frontend starts on **http://localhost:3000**.
+Frontend starts on **http://localhost:3000**
 
-### 3. Configure
+### 5. Verify connections
 
-Copy `backend/settings.example.json` to `backend/settings.json` and fill in your values.
-
-Then open **http://localhost:3000 → Settings** and fill in:
-
-| Field | Description |
-|---|---|
-| Jira Project | Jira project key (e.g. `LOWA`) |
-| Jira API Key | Jira API token from id.atlassian.com |
-| Jira URL | e.g. `https://your-domain.atlassian.net` |
-| Jira Issue Type | e.g. `Bug` |
-| Jira Email | Email registered with your Atlassian account |
-| Groq API Key | Free key from https://console.groq.com |
-| AIO Auth Key | From your AIO TCMS account settings |
-
-Click **Save**, then use the **Test** buttons to verify each connection.
+Open **http://localhost:3000 → Settings** and click:
+- **Test Jira Connection** — should show green
+- **Test Groq Connection** — should show green
+- **Test AIO Connection** — should show green (requires AIO key + valid project key)
 
 ---
 

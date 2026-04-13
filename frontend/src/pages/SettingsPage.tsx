@@ -142,7 +142,7 @@ export default function SettingsPage() {
 
         <div className="field-group">
           <label>a) Project</label>
-          <input value={form.jiraProject} onChange={handleChange("jiraProject")} placeholder="e.g. LOWA" />
+          <input value={form.jiraProject} onChange={handleChange("jiraProject")} placeholder="e.g. MYPROJECT" />
         </div>
 
         <div className="field-group">

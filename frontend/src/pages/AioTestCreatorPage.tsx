@@ -226,7 +226,7 @@ export default function AioTestCreatorPage() {
             <input
               value={jiraId}
               onChange={(e) => setJiraId(e.target.value)}
-              placeholder="e.g. LOWA-9912"
+              placeholder="e.g. PROJ-1234"
               disabled={pageStep === "generating"}
             />
           </div>
@@ -235,7 +235,7 @@ export default function AioTestCreatorPage() {
             <input
               value={projectKey}
               onChange={(e) => setProjectKey(e.target.value.toUpperCase())}
-              placeholder="e.g. LOWA"
+              placeholder="e.g. MYPROJECT"
               disabled={pageStep === "generating"}
             />
           </div>
@@ -510,7 +510,7 @@ export default function AioTestCreatorPage() {
                       className="tc-edit-input"
                       value={tc.tags.join(", ")}
                       onChange={(e) => updateTags(i, e.target.value)}
-                      placeholder="e.g. LOWA-1234, regression, smoke"
+                      placeholder="e.g. PROJ-1234, regression, smoke"
                     />
                   </div>
                 </div>
