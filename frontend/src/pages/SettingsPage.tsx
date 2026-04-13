@@ -9,25 +9,17 @@ interface Settings {
   jiraProject: string;
   jiraIssueType: string;
   groqApiKey: string;
-  githubPAT: string;
-  aiProvider: "groq" | "github";
   aioAuthKey: string;
-  losApiUrl: string;
-  losApiKey: string;
 }
 
 const EMPTY: Settings = {
   jiraBaseUrl: "",
   jiraApiKey: "",
   jiraEmail: "",
-  jiraProject: "VWO",
+  jiraProject: "",
   jiraIssueType: "Bug",
   groqApiKey: "",
-  githubPAT: "",
-  aiProvider: "groq",
   aioAuthKey: "",
-  losApiUrl: "",
-  losApiKey: "",
 };
 
 export default function SettingsPage() {
@@ -36,7 +28,6 @@ export default function SettingsPage() {
   const [saving, setSaving] = useState(false);
   const [testingJira, setTestingJira] = useState(false);
   const [testingGroq, setTestingGroq] = useState(false);
-  const [testingGithub, setTestingGithub] = useState(false);
   const [testingAio, setTestingAio] = useState(false);
 
   useEffect(() => {
@@ -75,7 +66,6 @@ export default function SettingsPage() {
   const testJira = async () => {
     setTestingJira(true);
     try {
-      // Save first so backend uses latest values
       await fetchJSON("/settings", { method: "POST", body: JSON.stringify(form) });
       const res = await fetchJSON<{ success: boolean; error?: string }>("/test-jira", {
         method: "POST",
@@ -112,27 +102,6 @@ export default function SettingsPage() {
       showToast("error", `Groq test failed: ${msg}`);
     } finally {
       setTestingGroq(false);
-    }
-  };
-
-  const testGithub = async () => {
-    setTestingGithub(true);
-    try {
-      await fetchJSON("/settings", { method: "POST", body: JSON.stringify(form) });
-      const res = await fetchJSON<{ success: boolean; error?: string }>("/test-github", {
-        method: "POST",
-        body: JSON.stringify({}),
-      });
-      if (res.success) {
-        showToast("success", "GitHub Models connection successful!");
-      } else {
-        showToast("error", `GitHub Models failed: ${res.error ?? "Unknown error"}`);
-      }
-    } catch (err: unknown) {
-      const msg = err instanceof Error ? err.message : String(err);
-      showToast("error", `GitHub test failed: ${msg}`);
-    } finally {
-      setTestingGithub(false);
     }
   };
 
@@ -173,7 +142,7 @@ export default function SettingsPage() {
 
         <div className="field-group">
           <label>a) Project</label>
-          <input value={form.jiraProject} onChange={handleChange("jiraProject")} placeholder="e.g. VWO" />
+          <input value={form.jiraProject} onChange={handleChange("jiraProject")} placeholder="e.g. LOWA" />
         </div>
 
         <div className="field-group">
@@ -210,63 +179,20 @@ export default function SettingsPage() {
           />
         </div>
 
-        {/* AI Provider Section */}
+        {/* Groq Section */}
         <div className="settings-section-title" style={{ marginTop: 24 }}>
-          2) AI Provider
+          2) Groq API Key
         </div>
 
         <div className="field-group">
-          <label>Select Provider</label>
-          <div style={{ display: "flex", gap: 12, marginTop: 4 }}>
-            {(["groq", "github"] as const).map(p => (
-              <button
-                key={p}
-                type="button"
-                onClick={() => setForm(prev => ({ ...prev, aiProvider: p }))}
-                style={{
-                  padding: "8px 24px",
-                  borderRadius: 8,
-                  border: "2px solid",
-                  borderColor: form.aiProvider === p ? "#667eea" : "#2d3748",
-                  background: form.aiProvider === p ? "#667eea22" : "transparent",
-                  color: form.aiProvider === p ? "#667eea" : "#a0aec0",
-                  fontWeight: form.aiProvider === p ? 600 : 400,
-                  cursor: "pointer",
-                  fontSize: "0.95rem",
-                }}
-              >
-                {p === "groq" ? "Groq" : "GitHub Models"}
-              </button>
-            ))}
-          </div>
+          <label>API Key</label>
+          <input
+            type="password"
+            value={form.groqApiKey}
+            onChange={handleChange("groqApiKey")}
+            placeholder="gsk_..."
+          />
         </div>
-
-        {form.aiProvider === "groq" && (
-          <div className="field-group">
-            <label>Groq API Key</label>
-            <input
-              type="password"
-              value={form.groqApiKey}
-              onChange={handleChange("groqApiKey")}
-              placeholder="gsk_..."
-            />
-          </div>
-        )}
-
-        {form.aiProvider === "github" && (
-          <div className="field-group">
-            <label>GitHub Personal Access Token (PAT)</label>
-            <input
-              type="password"
-              value={form.githubPAT}
-              onChange={handleChange("githubPAT")}
-              placeholder="github_pat_..."
-            />
-            <span style={{ fontSize: "0.78rem", color: "#718096", marginTop: 4 }}>
-              Generate at github.com/settings/tokens — requires GitHub Copilot subscription
-            </span>
-          </div>
-        )}
 
         {/* AIO Section */}
         <div className="settings-section-title" style={{ marginTop: 24 }}>
@@ -283,31 +209,6 @@ export default function SettingsPage() {
           />
         </div>
 
-        {/* LOS API Section */}
-        <div className="settings-section-title" style={{ marginTop: 24 }}>
-          4) LOS API (Loan Diagnostic)
-        </div>
-
-        <div className="field-group">
-          <label>LOS API Base URL</label>
-          <input
-            type="text"
-            value={form.losApiUrl}
-            onChange={handleChange("losApiUrl")}
-            placeholder="https://losapi.test.crosscountrymortgage.com"
-          />
-        </div>
-
-        <div className="field-group">
-          <label>LOS API Key</label>
-          <input
-            type="password"
-            value={form.losApiKey}
-            onChange={handleChange("losApiKey")}
-            placeholder="API Token"
-          />
-        </div>
-
         {/* Actions */}
         <div className="settings-actions">
           <button className="btn btn-primary" onClick={saveSettings} disabled={saving}>
@@ -316,16 +217,9 @@ export default function SettingsPage() {
           <button className="btn" onClick={testJira} disabled={testingJira}>
             {testingJira ? "Testing…" : "Test Jira Connection"}
           </button>
-          {form.aiProvider === "groq" && (
-            <button className="btn" onClick={testGroq} disabled={testingGroq}>
-              {testingGroq ? "Testing…" : "Test Groq Connection"}
-            </button>
-          )}
-          {form.aiProvider === "github" && (
-            <button className="btn" onClick={testGithub} disabled={testingGithub}>
-              {testingGithub ? "Testing…" : "Test GitHub Connection"}
-            </button>
-          )}
+          <button className="btn" onClick={testGroq} disabled={testingGroq}>
+            {testingGroq ? "Testing…" : "Test Groq Connection"}
+          </button>
           <button className="btn" onClick={testAio} disabled={testingAio}>
             {testingAio ? "Testing…" : "Test AIO Connection"}
           </button>
@@ -334,7 +228,6 @@ export default function SettingsPage() {
         {toast && <div className={`toast ${toast.type}`}>{toast.message}</div>}
       </div>
 
-      {/* Fixed toast at bottom of screen */}
       {toast && (
         <div className={`toast-fixed ${toast.type}`}>
           <span>{toast.message}</span>

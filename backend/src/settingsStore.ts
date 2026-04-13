@@ -8,14 +8,10 @@ const DEFAULT_SETTINGS: Settings = {
   jiraBaseUrl: "",
   jiraApiKey: "",
   jiraEmail: "",
-  jiraProject: "VWO",
+  jiraProject: "",
   jiraIssueType: "Bug",
   groqApiKey: "",
-  githubPAT: "",
-  aiProvider: "groq",
   aioAuthKey: "",
-  losApiUrl: "",
-  losApiKey: "",
 };
 
 export function loadSettings(): Settings {

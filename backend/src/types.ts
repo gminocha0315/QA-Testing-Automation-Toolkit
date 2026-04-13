@@ -5,11 +5,7 @@ export interface Settings {
   jiraProject: string;
   jiraIssueType: string;
   groqApiKey: string;
-  githubPAT: string;
-  aiProvider: "groq" | "github";
   aioAuthKey: string;
-  losApiUrl: string;
-  losApiKey: string;
 }
 
 export interface TestCaseStep {

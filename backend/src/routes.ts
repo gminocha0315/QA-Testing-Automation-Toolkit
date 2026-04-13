@@ -1,12 +1,9 @@
 import { Router, Request, Response } from "express";
 import multer from "multer";
 import { loadSettings, saveSettings } from "./settingsStore";
-import { analyzeScreenshot, testGroqConnection, testGithubConnection, generateTestCases } from "./groqService";
-
+import { analyzeScreenshot, testGroqConnection, generateTestCases } from "./groqService";
 import { testJiraConnection, createJiraIssue, getJiraTicket } from "./jiraService";
 import { testAioConnection, getAioFolderId, createAioTestCase, listAioFolders } from "./aioService";
-import { createLoan } from "./loanService";
-import type { LoanPayload } from "./loanService";
 import { Settings, TestCaseDraft } from "./types";
 
 const router = Router();
@@ -16,18 +13,15 @@ const upload = multer({ storage: multer.memoryStorage(), limits: { fileSize: 10 
 
 router.get("/settings", (_req: Request, res: Response) => {
   const settings = loadSettings();
-  // Mask sensitive keys for the frontend
   res.json({
     ...settings,
     jiraApiKey: settings.jiraApiKey ? "********" : "",
     groqApiKey: settings.groqApiKey ? "********" : "",
     aioAuthKey: settings.aioAuthKey ? "********" : "",
-    losApiKey: settings.losApiKey ? "********" : "",
   });
 });
 
 router.get("/settings/raw", (_req: Request, res: Response) => {
-  // Return full settings (used internally by frontend to pre-fill)
   res.json(loadSettings());
 });
 
@@ -42,11 +36,7 @@ router.post("/settings", (req: Request, res: Response) => {
     jiraProject: incoming.jiraProject ?? current.jiraProject,
     jiraIssueType: incoming.jiraIssueType ?? current.jiraIssueType,
     groqApiKey: incoming.groqApiKey === "********" ? current.groqApiKey : (incoming.groqApiKey ?? current.groqApiKey),
-    githubPAT: incoming.githubPAT === "********" ? current.githubPAT : (incoming.githubPAT ?? current.githubPAT),
-    aiProvider: incoming.aiProvider ?? current.aiProvider ?? "groq",
     aioAuthKey: incoming.aioAuthKey === "********" ? current.aioAuthKey : (incoming.aioAuthKey ?? current.aioAuthKey),
-    losApiUrl: incoming.losApiUrl ?? current.losApiUrl,
-    losApiKey: incoming.losApiKey === "********" ? current.losApiKey : (incoming.losApiKey ?? current.losApiKey),
   };
 
   saveSettings(updated);
@@ -75,20 +65,6 @@ router.post("/test-groq", async (_req: Request, res: Response) => {
   }
 });
 
-router.post("/test-github", async (_req: Request, res: Response) => {
-  try {
-    const settings = loadSettings();
-    if (!settings.githubPAT) {
-      res.json({ success: false, error: "GitHub PAT is not configured." });
-      return;
-    }
-    const ok = await testGithubConnection(settings.githubPAT);
-    res.json({ success: ok, ...(ok ? {} : { error: "GitHub Models rejected the PAT." }) });
-  } catch (err: any) {
-    res.json({ success: false, error: err.message });
-  }
-});
-
 router.post("/test-aio", async (_req: Request, res: Response) => {
   try {
     const settings = loadSettings();
@@ -96,7 +72,7 @@ router.post("/test-aio", async (_req: Request, res: Response) => {
       res.json({ success: false, error: "AIO Auth Key is not configured." });
       return;
     }
-    const ok = await testAioConnection(settings.aioAuthKey, settings.jiraProject || "LOWA");
+    const ok = await testAioConnection(settings.aioAuthKey, settings.jiraProject || "");
     res.json({ success: ok, ...(ok ? {} : { error: "AIO rejected the auth key." }) });
   } catch (err: any) {
     res.json({ success: false, error: err.message });
@@ -129,15 +105,13 @@ router.post("/generate-test-cases", async (req: Request, res: Response) => {
     const { jiraId } = req.body as { jiraId: string };
     const settings = loadSettings();
 
-    const provider = settings.aiProvider ?? "groq";
-    const apiKey = provider === "github" ? settings.githubPAT : settings.groqApiKey;
-    if (!apiKey) {
-      res.status(400).json({ success: false, error: provider === "github" ? "GitHub PAT is not configured." : "Groq API key is not configured." });
+    if (!settings.groqApiKey) {
+      res.status(400).json({ success: false, error: "Groq API key is not configured." });
       return;
     }
 
     const ticket = await getJiraTicket(settings, jiraId.trim().toUpperCase());
-    const drafts = await generateTestCases(apiKey, ticket, provider);
+    const drafts = await generateTestCases(settings.groqApiKey, ticket);
 
     res.json({
       success: true,
@@ -165,7 +139,6 @@ router.post("/create-aio-test-cases", async (req: Request, res: Response) => {
       return;
     }
 
-    // Use folder ID from frontend (selected from dropdown) to avoid a second lookup
     let resolvedFolderId: number | null = folderIdFromBody ?? null;
     if (!resolvedFolderId) {
       resolvedFolderId = await getAioFolderId(settings.aioAuthKey, projectKey, folderName);
@@ -187,9 +160,9 @@ router.post("/create-aio-test-cases", async (req: Request, res: Response) => {
   }
 });
 
-// ───── Analyze + Push ────────────────────────────────────────
+// ───── Bug Report Enhancer ────────────────────────────────────
 
-// Step 1: Analyze screenshot with AI only (no Jira yet)
+// Step 1: Analyze screenshot with AI only
 router.post(
   "/analyze",
   upload.single("screenshot"),
@@ -197,10 +170,8 @@ router.post(
     try {
       const settings = loadSettings();
 
-      const provider = settings.aiProvider ?? "groq";
-      const apiKey = provider === "github" ? settings.githubPAT : settings.groqApiKey;
-      if (!apiKey) {
-        res.status(400).json({ error: provider === "github" ? "Please configure GitHub PAT first." : "Please configure Groq API key first." });
+      if (!settings.groqApiKey) {
+        res.status(400).json({ error: "Please configure Groq API key first." });
         return;
       }
 
@@ -214,15 +185,14 @@ router.post(
       const base64 = file.buffer.toString("base64");
       const mimeType = file.mimetype;
 
-      const analysis = await analyzeScreenshot(apiKey, base64, mimeType, provider);
+      const analysis = await analyzeScreenshot(settings.groqApiKey, base64, mimeType);
 
       const summaryLine = analysis.split("\n").find((l) => l.trim().length > 0) ?? "Bug from Screenshot";
       const summary = summaryLine.replace(/^#+\s*/, "").replace(/\*+/g, "").trim();
       const safeSummary = summary.length > 200 ? summary.slice(0, 200) : summary;
 
-      const modelLabel = provider === "github" ? "GitHub Models (GPT-4o)" : "Llama Scout";
       const description =
-        `*AI Analysis (${modelLabel}):*\n${analysis}` +
+        `*AI Analysis (Llama Scout):*\n${analysis}` +
         (additionalNotes ? `\n\n*Additional Notes:*\n${additionalNotes}` : "");
 
       res.json({ success: true, summary: safeSummary, description });
@@ -277,24 +247,5 @@ router.post(
     }
   }
 );
-
-router.post("/create-loan", async (req: Request, res: Response) => {
-  try {
-    const settings = loadSettings();
-    if (!settings.losApiUrl) {
-      res.status(400).json({ success: false, error: "LOS API URL is not configured in Settings." });
-      return;
-    }
-    if (!settings.losApiKey) {
-      res.status(400).json({ success: false, error: "LOS API Key is not configured in Settings." });
-      return;
-    }
-    const payload = req.body as LoanPayload;
-    const result = await createLoan(settings.losApiUrl, settings.losApiKey, payload);
-    res.json({ success: true, loanId: result.loanId, loanGUID: result.loanGUID });
-  } catch (err: any) {
-    res.status(500).json({ success: false, error: err.message });
-  }
-});
 
 export default router;

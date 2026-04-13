@@ -213,7 +213,6 @@ export default function AioTestCreatorPage() {
           Bug Report Enhancer
         </button>
         <div className="tool-card active">AIO Test Creator</div>
-        <button className="tool-card" onClick={() => navigate("/loan")}>Loan Diagnostic</button>
         <button className="btn-settings" onClick={() => navigate("/settings")}>
           Settings
         </button>

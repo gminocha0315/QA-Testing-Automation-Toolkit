@@ -138,7 +138,6 @@ export default function HomePage() {
       <div className="tool-selector">
         <div className="tool-card active">Bug Report Enhancer</div>
         <button className="tool-card" onClick={() => navigate("/aio")}>AIO Test Creator</button>
-        <button className="tool-card" onClick={() => navigate("/loan")}>Loan Diagnostic</button>
         <button className="btn-settings" onClick={() => navigate("/settings")}>Settings</button>
       </div>
 
