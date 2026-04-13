@@ -1,6 +1,42 @@
-# Bug Report Enhancer
+# QA Testing Automation Toolkit
 
-A local web application that lets you drag-and-drop a screenshot, analyzes it using **Groq Llama Scout** (vision model), and automatically creates a **Jira** bug ticket with the extracted description and the screenshot attached.
+A local web application that automates repetitive QA tasks — from writing bug reports to generating test cases — by combining AI with Jira and AIO Test Management.
+
+## Tools
+
+### 1. Bug Report Enhancer
+Drag and drop a screenshot, let AI analyze it, review and edit the generated bug report, then push it directly to Jira as a ticket with the screenshot attached.
+
+**How it works:**
+1. Drag & drop (or click to browse) a screenshot
+2. Select the environment(s) — Dev, Test, UAT, Prod
+3. Optionally add additional notes
+4. Click **Analyze Screenshot** — Groq Llama 4 Scout reads the image and generates a structured bug report
+5. Review and edit the **Summary** and **Description** on screen
+6. Click **Push to Jira** — ticket is created with the screenshot attached
+
+---
+
+### 2. AIO Test Creator
+Fetch a Jira ticket, let AI generate structured test cases, review and edit them, then push directly into AIO Test Management.
+
+**How it works:**
+1. Enter a **Jira ticket ID** (e.g. `LOWA-1234`)
+2. Enter the **AIO Project Key** — folders load automatically
+3. Select the **folder** where test cases should be saved
+4. Click **Generate Test Cases** — AI reads the ticket and produces structured test cases with title, preconditions, step-by-step actions, test data, expected results, priority, type, and tags
+5. Review each test case — expand, edit inline, deselect any you don't want
+6. Click **Create in AIO** — all selected test cases are pushed to AIO TCMS in one go
+
+**Test case count scales with story points:**
+| Story Points | Test Cases Generated |
+|---|---|
+| Not set | 3 |
+| 1 | 2 |
+| 2 – 3 | 4 |
+| 4+ | 6 |
+
+---
 
 ## Architecture
 
@@ -29,32 +65,30 @@ npm install
 npm run dev
 ```
 
-The frontend starts on **http://localhost:3000** and proxies `/api` calls to the backend.
+The frontend starts on **http://localhost:3000**.
 
 ### 3. Configure
 
-Open http://localhost:3000 → click **Settings** and fill in:
+Copy `backend/settings.example.json` to `backend/settings.json` and fill in your values.
+
+Then open **http://localhost:3000 → Settings** and fill in:
 
 | Field | Description |
 |---|---|
-| Project | Jira project key (e.g. `VWO`) |
-| API Key | Jira API token |
-| Jira Connection URL | e.g. `https://your-domain.atlassian.net` |
-| Issue Type | e.g. `Bug` |
-| Email | Email used with your Jira account |
-| GROQ API Key | Key from https://console.groq.com |
+| Jira Project | Jira project key (e.g. `LOWA`) |
+| Jira API Key | Jira API token from id.atlassian.com |
+| Jira URL | e.g. `https://your-domain.atlassian.net` |
+| Jira Issue Type | e.g. `Bug` |
+| Jira Email | Email registered with your Atlassian account |
+| Groq API Key | Free key from https://console.groq.com |
+| AIO Auth Key | From your AIO TCMS account settings |
 
-Click **Save**, then use **Test Jira Connection** / **Test Groq Connection** to verify.
+Click **Save**, then use the **Test** buttons to verify each connection.
 
-### 4. Use
-
-1. Drag & drop (or click to browse) a screenshot on the main page.
-2. Optionally add **Additional Notes**.
-3. Click **Analyze and Push to Jira**.
-4. The screenshot is sent to Groq Llama Scout for analysis, then a Jira ticket is created with the analysis + screenshot attached.
+---
 
 ## Tech Stack
 
 - **Frontend:** React 18, React Router, TypeScript, Vite
-- **Backend:** Express, TypeScript, Groq SDK (Llama 4 Scout 17B), Jira REST API v2
-- **AI Model:** `meta-llama/llama-4-scout-17b-16e-instruct` via Groq
+- **Backend:** Express, TypeScript, Groq SDK, Jira REST API v2, AIO TCMS API
+- **AI Model:** `meta-llama/llama-4-scout-17b-16e-instruct` (Llama 4 Scout 17B) via Groq
