@@ -1,0 +1,9 @@
+{
+  "jiraBaseUrl": "https://your-domain.atlassian.net",
+  "jiraApiKey": "your-jira-api-token",
+  "jiraEmail": "you@company.com",
+  "jiraProject": "YOUR_PROJECT_KEY",
+  "jiraIssueType": "Bug",
+  "groqApiKey": "gsk_...",
+  "aioAuthKey": "your-aio-auth-key"
+}
